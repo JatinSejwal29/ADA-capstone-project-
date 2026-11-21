@@ -7,6 +7,7 @@ Full-stack MERN capstone: React + Vite + Tailwind (client), Express + MongoDB + 
 - [x] Phase 2: Mongoose models (User, Student, Faculty, Course, Section, Enrollment, Attendance, Announcement) with validation, relations and indexes
 - [x] Phase 3: JWT access/refresh auth, bcrypt, RBAC middleware
 - [x] Phase 4: admin CRUD for students, faculty, courses, sections, enrollments
+- [x] Phase 5: faculty attendance and announcements
 
 ## Setup
 Requires Node 20+ and a running MongoDB.
@@ -53,3 +54,16 @@ Every resource supports `GET /` (list), `POST /`, `GET /:id`, `PUT /:id`, `DELET
 | `/api/enrollments` | admin | `student`, `section`, `course`, `status` (PUT only changes `status`) |
 
 Rules: creating a student/faculty creates the login account too; duplicate roll/email/code → 409; enrolling checks capacity and duplicates; deleting a course/section/faculty that is still referenced → 409; deleting a student cascades to their enrollments and attendance.
+
+## Attendance & Announcements API
+**Attendance** (`/api/attendance`, admin + faculty; faculty limited to their assigned sections, otherwise 403)
+- `GET /my-sections` – faculty's sections with enrolled counts
+- `GET /sections/:sectionId/roster?date=YYYY-MM-DD` – enrolled students and their status for the day
+- `POST /` – `{section, date, records:[{student, status: present|absent|late, remarks}]}`; only enrolled students, no future dates, **duplicates return 409** (unique index on student+section+date)
+- `GET /` – filters `section, course, student, status, date, from, to`, paginated
+- `PUT /:id`, `DELETE /:id` – edit/remove a record
+
+**Announcements** (`/api/announcements`)
+- `GET /`, `GET /:id` – any user; each sees only university announcements plus those for their own courses/sections
+- `POST /` – `{title, message, scope: university|course|section, course?, section?}`; admin anywhere, faculty only for courses/sections they teach
+- `PUT /:id`, `DELETE /:id` – admin or the author

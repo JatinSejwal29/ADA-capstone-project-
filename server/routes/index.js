@@ -6,6 +6,8 @@ const router = express.Router();
 
 router.get('/health', getHealth);
 router.use('/auth', require('./authRoutes'));
+router.use('/attendance', require('./attendanceRoutes'));
+router.use('/announcements', require('./announcementRoutes'));
 router.use('/', require('./adminRoutes'));
 
 module.exports = router;
