@@ -42,6 +42,22 @@
   100% { background-position: 200% 0; }
 }
 
+@keyframes drawLine {
+  from { stroke-dashoffset: 1400; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes popIn {
+  0% { opacity: 0; transform: scale(0.4); }
+  70% { opacity: 1; transform: scale(1.15); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes areaFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -59,6 +75,9 @@ body {
 .animate-float { animation: floatSlow 9s ease-in-out infinite; }
 .animate-float-reverse { animation: floatReverse 11s ease-in-out infinite; }
 .animate-grow-bar { transform-origin: left; animation: growBar 0.65s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-draw-line { stroke-dasharray: 1400; animation: drawLine 1.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-area-fade { animation: areaFade 0.9s ease-out 0.3s both; }
+.animate-pop-in { transform-box: fill-box; transform-origin: center; animation: popIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both; }
 
 .skeleton {
   background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);

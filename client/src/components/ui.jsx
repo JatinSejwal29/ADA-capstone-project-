@@ -1,8 +1,113 @@
+import { useEffect, useState } from 'react'
 import { AlertTriangle, Inbox, X, ChevronLeft, ChevronRight } from 'lucide-react'
 
-export function Card({ title, action, children, className = '' }) {
+// Smoothly counts up numeric values (integers, decimals, or "75%" strings).
+export function AnimatedValue({ value, duration = 700 }) {
+  const str = value === null || value === undefined ? '-' : String(value)
+  const match = str.match(/^(-?\d+(?:\.\d+)?)(.*)$/)
+  const target = match ? parseFloat(match[1]) : null
+  const decimals = match && match[1].includes('.') ? match[1].split('.')[1].length : 0
+  const suffix = match ? match[2] : ''
+  const [display, setDisplay] = useState(target === null ? str : `0${suffix}`)
+
+  useEffect(() => {
+    if (target === null) {
+      setDisplay(str)
+      return
+    }
+    let frame
+    const start = performance.now()
+    const tick = (now) => {
+      const progress = Math.min((now - start) / duration, 1)
+      const eased = 1 - Math.pow(1 - progress, 3)
+      const current = target * eased
+      setDisplay(`${decimals ? current.toFixed(decimals) : Math.round(current)}${suffix}`)
+      if (progress < 1) frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [target, decimals, suffix, str, duration])
+
+  return <>{display}</>
+}
+
+// Animated welcome banner for dashboards with floating orbs and live indicator.
+export function DashboardHero({ title, subtitle, badge = 'Live updates active', action, right }) {
   return (
-    <section className={`rounded-2xl border border-slate-200/80 bg-white shadow-sm transition-shadow duration-200 hover:shadow-md ${className}`}>
+    <div className="animate-fade-up relative mb-6 overflow-hidden rounded-2xl bg-gradient-to-r from-[#08172e] via-navy-900 to-[#153a70] p-6 text-white shadow-lg shadow-navy-900/20">
+      <div className="pointer-events-none absolute -right-12 -top-12 h-52 w-52 rounded-full bg-blue-400/20 blur-2xl animate-float" />
+      <div className="pointer-events-none absolute -bottom-16 left-1/3 h-44 w-44 rounded-full bg-indigo-400/15 blur-2xl animate-float-reverse" />
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span className="mb-2 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-blue-100 ring-1 ring-white/15 backdrop-blur-xs">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+            </span>
+            {badge}
+          </span>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
+          {subtitle && <p className="mt-1 text-sm text-blue-200/90">{subtitle}</p>}
+        </div>
+        <div className="flex items-center gap-4">
+          {right}
+          {action}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// Animated radial ring for attendance percentage highlights.
+export function CircularGauge({ value, label = 'Attendance', size = 84 }) {
+  const pct = typeof value === 'number' ? Math.max(0, Math.min(100, value)) : 0
+  const [filled, setFilled] = useState(0)
+  useEffect(() => {
+    const t = setTimeout(() => setFilled(pct), 80)
+    return () => clearTimeout(t)
+  }, [pct])
+
+  const r = 34
+  const circ = 2 * Math.PI * r
+  const offset = circ - (filled / 100) * circ
+  const stroke = value == null ? '#64748b' : pct < 75 ? '#f87171' : '#34d399'
+
+  return (
+    <div className="flex items-center gap-3 rounded-xl bg-white/10 px-4 py-2.5 ring-1 ring-white/15 backdrop-blur-xs">
+      <div className="relative" style={{ width: size, height: size }}>
+        <svg viewBox="0 0 80 80" className="h-full w-full -rotate-90">
+          <circle cx="40" cy="40" r={r} fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="7" />
+          <circle
+            cx="40"
+            cy="40"
+            r={r}
+            fill="none"
+            stroke={stroke}
+            strokeWidth="7"
+            strokeLinecap="round"
+            strokeDasharray={circ}
+            strokeDashoffset={offset}
+            style={{ transition: 'stroke-dashoffset 1s cubic-bezier(0.16, 1, 0.3, 1)' }}
+          />
+        </svg>
+        <span className="absolute inset-0 flex items-center justify-center text-sm font-bold text-white">
+          {value == null ? '—' : <AnimatedValue value={`${value}%`} />}
+        </span>
+      </div>
+      <div className="text-xs text-blue-100">
+        <p className="font-semibold text-white">{label}</p>
+        <p className="text-blue-200/80">{value == null ? 'No records' : pct < 75 ? 'Below 75%' : 'On track'}</p>
+      </div>
+    </div>
+  )
+}
+
+export function Card({ title, action, children, className = '', delay = 0 }) {
+  return (
+    <section
+      className={`animate-fade-up rounded-2xl border border-slate-200/80 bg-white shadow-sm transition-all duration-200 hover:shadow-md ${className}`}
+      style={delay ? { animationDelay: `${delay}ms` } : undefined}
+    >
       {(title || action) && (
         <header className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
           <h2 className="text-sm font-semibold tracking-tight text-navy-900">{title}</h2>
@@ -26,7 +131,7 @@ export function PageHeader({ title, subtitle, action }) {
   )
 }
 
-export function StatCard({ label, value, icon: Icon, tone = 'blue' }) {
+export function StatCard({ label, value, icon: Icon, tone = 'blue', delay = 0 }) {
   const tones = {
     blue: 'from-blue-600 to-blue-500 shadow-blue-500/25',
     green: 'from-emerald-600 to-teal-500 shadow-emerald-500/25',
@@ -35,12 +140,15 @@ export function StatCard({ label, value, icon: Icon, tone = 'blue' }) {
     navy: 'from-navy-900 to-navy-800 shadow-navy-900/25',
   }
   return (
-    <div className="group flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-blue-200 hover:shadow-md">
-      <div className={`rounded-xl bg-gradient-to-br p-3.5 text-white shadow-md transition-transform duration-200 group-hover:scale-105 ${tones[tone]}`}>
+    <div
+      className="animate-fade-up group flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-blue-200 hover:shadow-md"
+      style={delay ? { animationDelay: `${delay}ms` } : undefined}
+    >
+      <div className={`rounded-xl bg-gradient-to-br p-3.5 text-white shadow-md transition-transform duration-300 group-hover:rotate-3 group-hover:scale-110 ${tones[tone]}`}>
         <Icon className="h-5 w-5" />
       </div>
       <div>
-        <p className="text-2xl font-bold tracking-tight text-navy-900">{value ?? '-'}</p>
+        <p className="text-2xl font-bold tracking-tight text-navy-900"><AnimatedValue value={value} /></p>
         <p className="text-xs font-medium uppercase tracking-wider text-slate-500">{label}</p>
       </div>
     </div>
@@ -173,7 +281,7 @@ export function BarChart({ data, labelKey, valueKey, suffix = '', max }) {
           <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
             <div
               className="animate-grow-bar h-full rounded-full bg-gradient-to-r from-brand-600 to-sky-400 transition-all duration-300 group-hover:brightness-110"
-              style={{ width: `${(d[valueKey] / top) * 100}%`, animationDelay: `${idx * 60}ms` }}
+              style={{ width: `${(d[valueKey] / top) * 100}%`, animationDelay: `${idx * 70}ms` }}
             />
           </div>
         </li>
@@ -182,7 +290,7 @@ export function BarChart({ data, labelKey, valueKey, suffix = '', max }) {
   )
 }
 
-// Smooth SVG area + line chart for percentages over time.
+// Smooth SVG area + line chart with animated draw-in and popping data points.
 export function LineChart({ data, labelKey, valueKey }) {
   const w = 600, h = 190, pad = 26
   const step = data.length > 1 ? (w - pad * 2) / (data.length - 1) : 0
@@ -207,10 +315,20 @@ export function LineChart({ data, labelKey, valueKey }) {
             </g>
           )
         })}
-        {area && <polygon points={area} fill="url(#areaGrad)" />}
-        <polyline fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" points={line} />
+        {area && <polygon points={area} fill="url(#areaGrad)" className="animate-area-fade" />}
+        <polyline fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" points={line} className="animate-draw-line" />
         {pts.map((p, i) => (
-          <circle key={i} cx={p[0]} cy={p[1]} r="4" fill="#ffffff" stroke="#1d4ed8" strokeWidth="2.5" className="cursor-pointer transition-all hover:r-6">
+          <circle
+            key={i}
+            cx={p[0]}
+            cy={p[1]}
+            r="4"
+            fill="#ffffff"
+            stroke="#1d4ed8"
+            strokeWidth="2.5"
+            className="animate-pop-in cursor-pointer"
+            style={{ animationDelay: `${250 + i * 35}ms` }}
+          >
             <title>{`${data[i][labelKey]}: ${data[i][valueKey]}%`}</title>
           </circle>
         ))}
