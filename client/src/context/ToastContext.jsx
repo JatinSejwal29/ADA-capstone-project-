@@ -33,7 +33,7 @@ export function ToastProvider({ children }) {
         {toasts.map((t) => {
           const [cls, Icon] = styles[t.type]
           return (
-            <div key={t.id} className={`flex items-start gap-2 rounded-lg border p-3 text-sm shadow-lg ${cls}`}>
+            <div key={t.id} className={`animate-slide-in flex items-start gap-2.5 rounded-xl border p-3.5 text-sm shadow-xl backdrop-blur-md ${cls}`}>
               <Icon className="mt-0.5 h-4 w-4 shrink-0" />
               <p className="flex-1">{t.message}</p>
               <button onClick={() => remove(t.id)} aria-label="Dismiss"><X className="h-4 w-4" /></button>
