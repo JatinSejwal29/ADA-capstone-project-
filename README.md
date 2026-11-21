@@ -11,6 +11,7 @@ Full-stack MERN capstone: React + Vite + Tailwind (client), Express + MongoDB + 
 - [x] Phase 6: student dashboard APIs and attendance reports
 - [x] Phase 7: analytics aggregations, EventEmitter, Socket.IO notifications
 - [x] Phase 8: React frontend (admin/faculty/student dashboards) + seed script
+- [x] Phase 9: Postman collection, edge-case validation and bug fixes
 
 ## Setup
 Requires Node 20+ and a running MongoDB.
@@ -106,3 +107,6 @@ Admin: `GET /dashboard`, `/enrollments-by-course`, `/enrollments-by-department`,
 
 ## Frontend (`client/`)
 React + Vite + Tailwind + Lucide. Routes are protected by role (`/admin/*`, `/faculty/*`, `/student/*`); the API enforces the same rules. Access tokens refresh automatically on 401. A Socket.IO connection delivers live notifications (bell icon + toast) and refreshes the dashboards.
+
+## Postman Testing
+Import `postman/Campus_Management_System.postman_collection.json` into Postman (10 folders, 47 requests with built-in test assertions and automatic token/ID capture). Set `baseUrl` if you change the port (default `http://localhost:5001/api`).

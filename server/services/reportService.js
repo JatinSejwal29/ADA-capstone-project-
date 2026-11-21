@@ -1,9 +1,13 @@
 // MongoDB aggregation pipelines for attendance reports.
 const mongoose = require('mongoose');
+const ApiError = require('../utils/ApiError');
 const { Attendance } = require('../models');
 
 const LOW_ATTENDANCE_THRESHOLD = 75;
-const oid = (id) => new mongoose.Types.ObjectId(String(id));
+const oid = (id) => {
+  if (!mongoose.isValidObjectId(id)) throw new ApiError(400, `Invalid ID: ${id}`);
+  return new mongoose.Types.ObjectId(String(id));
+};
 
 // A class counts as attended when the student was present or late.
 const percentageStages = [

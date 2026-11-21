@@ -47,6 +47,11 @@ exports.get = asyncHandler(async (req, res) => {
 exports.update = asyncHandler(async (req, res) => {
   const enrollment = await Enrollment.findById(req.params.id);
   if (!enrollment) throw new ApiError(404, 'Enrollment not found');
+  if (req.body.status === 'enrolled' && enrollment.status !== 'enrolled') {
+    const section = await Section.findById(enrollment.section);
+    const enrolled = await Enrollment.countDocuments({ section: enrollment.section, status: 'enrolled' });
+    if (section && enrolled >= section.capacity) throw new ApiError(409, 'Section is full');
+  }
   enrollment.status = req.body.status;
   await enrollment.save();
   sendSuccess(res, { message: 'Enrollment updated', data: await enrollment.populate(POPULATE) });

@@ -1,7 +1,7 @@
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const { sendSuccess } = require('../utils/apiResponse');
-const { Announcement, Section } = require('../models');
+const { Announcement, Section, Course } = require('../models');
 const events = require('../utils/events');
 const service = require('../services/announcementService');
 const { parsePagination, buildMeta, pick } = require('../utils/queryHelpers');
@@ -17,6 +17,7 @@ exports.create = asyncHandler(async (req, res) => {
   body.scope = body.scope || 'university';
   if (body.scope === 'course' && !body.course) throw new ApiError(400, 'Course is required for course announcements');
   if (body.scope === 'section' && !body.section) throw new ApiError(400, 'Section is required for section announcements');
+  if (body.scope === 'course' && !(await Course.exists({ _id: body.course }))) throw new ApiError(404, 'Course not found');
   // A section announcement also records its course.
   if (body.scope === 'section' && body.section) {
     const sec = await Section.findById(body.section);

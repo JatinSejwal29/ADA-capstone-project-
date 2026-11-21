@@ -114,8 +114,12 @@ exports.lowAttendanceReport = asyncHandler(async (req, res) => {
   if (req.query.section && sectionIds && !sectionIds.some((id) => id.equals(req.query.section))) {
     throw new ApiError(403, 'You are not assigned to this section');
   }
-  const data = await reportService.lowAttendance({ sectionIds, ...pick(req.query, ['course', 'section', 'threshold']) });
-  sendSuccess(res, { data, meta: { threshold: Number(req.query.threshold) || reportService.LOW_ATTENDANCE_THRESHOLD, count: data.length } });
+  const rawThreshold = req.query.threshold !== undefined ? Number(req.query.threshold) : reportService.LOW_ATTENDANCE_THRESHOLD;
+  if (Number.isNaN(rawThreshold) || rawThreshold < 1 || rawThreshold > 100) {
+    throw new ApiError(400, 'threshold must be a number between 1 and 100');
+  }
+  const data = await reportService.lowAttendance({ sectionIds, ...pick(req.query, ['course', 'section']), threshold: rawThreshold });
+  sendSuccess(res, { data, meta: { threshold: rawThreshold, count: data.length } });
 });
 
 // GET /attendance/students/:studentId/summary - subject-wise percentages for one student.
