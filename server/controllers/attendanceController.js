@@ -4,6 +4,7 @@ const { sendSuccess } = require('../utils/apiResponse');
 const { Attendance, Enrollment, Section } = require('../models');
 const access = require('../services/accessService');
 const attendanceService = require('../services/attendanceService');
+const events = require('../utils/events');
 const reportService = require('../services/reportService');
 const { parsePagination, buildMeta, pick } = require('../utils/queryHelpers');
 
@@ -53,7 +54,7 @@ exports.mark = asyncHandler(async (req, res) => {
 
   const section = await access.getManageableSection(req.user, sectionId);
   const saved = await attendanceService.markBulk(section, date, records);
-  req.app.emit('attendance:marked', { section, records: saved }); // consumed by listeners added in Phase 7
+  events.emit('attendance:marked', { section, records: saved });
   sendSuccess(res, { statusCode: 201, message: `Attendance marked for ${saved.length} students`, data: saved });
 });
 
@@ -94,7 +95,7 @@ exports.update = asyncHandler(async (req, res) => {
   if (req.body.status !== undefined && !STATUSES.includes(req.body.status)) throw new ApiError(400, `status must be one of: ${STATUSES.join(', ')}`);
   record.set(pick(req.body, ['status', 'remarks']));
   await record.save();
-  req.app.emit('attendance:updated', { record });
+  events.emit('attendance:updated', { record });
   sendSuccess(res, { message: 'Attendance updated', data: await record.populate(POPULATE) });
 });
 

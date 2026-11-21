@@ -1,6 +1,7 @@
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const { sendSuccess } = require('../utils/apiResponse');
+const events = require('../utils/events');
 const { Enrollment, Section, Student } = require('../models');
 const { parsePagination, buildMeta, pick } = require('../utils/queryHelpers');
 
@@ -22,6 +23,7 @@ exports.create = asyncHandler(async (req, res) => {
 
   // Unique index (student, section) returns 409 for duplicates.
   const enrollment = await Enrollment.create({ student: student._id, section: section._id, course: section.course });
+  events.emit('enrollment:created', { enrollment });
   sendSuccess(res, { statusCode: 201, message: 'Student enrolled', data: await enrollment.populate(POPULATE) });
 });
 

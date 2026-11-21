@@ -2,6 +2,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const { sendSuccess } = require('../utils/apiResponse');
 const { Announcement, Section } = require('../models');
+const events = require('../utils/events');
 const service = require('../services/announcementService');
 const { parsePagination, buildMeta, pick } = require('../utils/queryHelpers');
 
@@ -25,7 +26,7 @@ exports.create = asyncHandler(async (req, res) => {
   await service.assertCanPost(req.user, body);
   const announcement = await Announcement.create({ ...body, author: req.user._id, authorRole: req.user.role });
   await announcement.populate(POPULATE);
-  req.app.emit('announcement:created', { announcement }); // consumed by listeners added in Phase 7
+  events.emit('announcement:created', { announcement });
   sendSuccess(res, { statusCode: 201, message: 'Announcement published', data: announcement });
 });
 

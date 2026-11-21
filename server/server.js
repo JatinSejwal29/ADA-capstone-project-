@@ -4,9 +4,13 @@ const { port, mongoUri, nodeEnv } = require('./config/env');
 const connectDB = require('./config/db');
 const app = require('./app');
 const logger = require('./utils/logger');
+const socketServer = require('./sockets');
+const eventListeners = require('./events/listeners');
 
 // HTTP server is created explicitly so Socket.IO can attach to it later.
 const server = http.createServer(app);
+socketServer.init(server);
+eventListeners.register();
 
 const start = async () => {
   try {

@@ -9,6 +9,7 @@ Full-stack MERN capstone: React + Vite + Tailwind (client), Express + MongoDB + 
 - [x] Phase 4: admin CRUD for students, faculty, courses, sections, enrollments
 - [x] Phase 5: faculty attendance and announcements
 - [x] Phase 6: student dashboard APIs and attendance reports
+- [x] Phase 7: analytics aggregations, EventEmitter, Socket.IO notifications
 
 ## Setup
 Requires Node 20+ and a running MongoDB.
@@ -82,3 +83,11 @@ Rules: creating a student/faculty creates the login account too; duplicate roll/
 - `GET /api/attendance/students/:studentId/summary` – one student's subject-wise percentages
 
 Attendance % = (present + late) / total classes × 100. Default low-attendance threshold: 75%.
+
+## Analytics API (`/api/analytics`)
+Admin: `GET /dashboard`, `/enrollments-by-course`, `/enrollments-by-department`, `/attendance-by-course`, `/attendance-trend?days=30`. Faculty: `GET /faculty-dashboard`. All are MongoDB aggregation pipelines (`services/analyticsService.js`, `services/reportService.js`).
+
+## Events & real-time notifications
+- Controllers emit events on a shared Node `EventEmitter` (`utils/events.js`): `announcement:created`, `attendance:marked`, `attendance:updated`, `enrollment:created`.
+- `events/listeners.js` logs them and pushes Socket.IO `notification` messages (`{type, title, message, data, createdAt}`).
+- Connect with `io(SERVER_URL, { auth: { token: accessToken } })`; invalid tokens are rejected. Rooms: `user:<id>`, `role:<role>`, `section:<id>`, `course:<id>` so users only receive what concerns them (university announcements go to everyone, section/course ones to members, attendance changes to the student concerned).
