@@ -6,6 +6,7 @@ Full-stack MERN capstone: React + Vite + Tailwind (client), Express + MongoDB + 
 - [x] Phase 1: project setup, Express server, MongoDB connection, folder structure
 - [x] Phase 2: Mongoose models (User, Student, Faculty, Course, Section, Enrollment, Attendance, Announcement) with validation, relations and indexes
 - [x] Phase 3: JWT access/refresh auth, bcrypt, RBAC middleware
+- [x] Phase 4: admin CRUD for students, faculty, courses, sections, enrollments
 
 ## Setup
 Requires Node 20+ and a running MongoDB.
@@ -39,3 +40,16 @@ Key indexes: unique `user.email`, `student.rollNumber`, `faculty.employeeId`, `c
 | GET | /me | any user | Current user + profile |
 
 Send `Authorization: Bearer <accessToken>`. Use `protect` and `authorize('admin', ...)` from `middleware/auth.js` on routes. Faculty/admin accounts are created by an admin (Phase 4/seed). Set `JWT_*` secrets in `server/.env`.
+
+## Admin API (all need `Authorization: Bearer <token>`)
+Every resource supports `GET /` (list), `POST /`, `GET /:id`, `PUT /:id`, `DELETE /:id`. Lists accept `page`, `limit` (max 100) and return `meta: {page, limit, total, pages}`.
+
+| Base path | Access | List filters |
+|---|---|---|
+| `/api/students` | admin | `q` (name/email/roll), `department`, `semester`, `status` |
+| `/api/faculty` | admin | `q`, `department`, `designation`, `status`; extra `GET /:id/assignments` |
+| `/api/courses` | read: any user, write: admin | `q` (code/title), `department`, `semester`, `isActive` |
+| `/api/sections` | admin | `course`, `faculty`, `academicYear` |
+| `/api/enrollments` | admin | `student`, `section`, `course`, `status` (PUT only changes `status`) |
+
+Rules: creating a student/faculty creates the login account too; duplicate roll/email/code → 409; enrolling checks capacity and duplicates; deleting a course/section/faculty that is still referenced → 409; deleting a student cascades to their enrollments and attendance.
