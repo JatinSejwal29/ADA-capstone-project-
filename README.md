@@ -8,6 +8,7 @@ Full-stack MERN capstone: React + Vite + Tailwind (client), Express + MongoDB + 
 - [x] Phase 3: JWT access/refresh auth, bcrypt, RBAC middleware
 - [x] Phase 4: admin CRUD for students, faculty, courses, sections, enrollments
 - [x] Phase 5: faculty attendance and announcements
+- [x] Phase 6: student dashboard APIs and attendance reports
 
 ## Setup
 Requires Node 20+ and a running MongoDB.
@@ -67,3 +68,17 @@ Rules: creating a student/faculty creates the login account too; duplicate roll/
 - `GET /`, `GET /:id` – any user; each sees only university announcements plus those for their own courses/sections
 - `POST /` – `{title, message, scope: university|course|section, course?, section?}`; admin anywhere, faculty only for courses/sections they teach
 - `PUT /:id`, `DELETE /:id` – admin or the author
+
+## Student & Reports API
+**Student portal** (`/api/student`, role `student` only; identity always comes from the token, so students cannot read other students' data)
+- `GET /dashboard` – enrolled count, overall attendance %, low-attendance subjects, recent announcements
+- `GET|PUT /profile` – view profile; edit `phone`, `address`, `dateOfBirth` only
+- `GET /courses` – enrolled courses with section, schedule, faculty
+- `GET /attendance` – own records; filters `course, status, from, to, page, limit`
+- `GET /attendance/summary` – subject-wise percentages (aggregation pipeline)
+
+**Reports** (admin + faculty; faculty limited to own sections)
+- `GET /api/attendance/reports/low?threshold=75&course=&section=` – students below the threshold per course (aggregation pipeline)
+- `GET /api/attendance/students/:studentId/summary` – one student's subject-wise percentages
+
+Attendance % = (present + late) / total classes × 100. Default low-attendance threshold: 75%.

@@ -4,6 +4,7 @@ const { sendSuccess } = require('../utils/apiResponse');
 const { Attendance, Enrollment, Section } = require('../models');
 const access = require('../services/accessService');
 const attendanceService = require('../services/attendanceService');
+const reportService = require('../services/reportService');
 const { parsePagination, buildMeta, pick } = require('../utils/queryHelpers');
 
 const STATUSES = ['present', 'absent', 'late'];
@@ -101,4 +102,23 @@ exports.remove = asyncHandler(async (req, res) => {
   const record = await findOwned(req);
   await record.deleteOne();
   sendSuccess(res, { message: 'Attendance record deleted' });
+});
+
+// Faculty are limited to their own sections; admin sees everything.
+const scopeSections = async (user) => (user.role === 'faculty' ? access.getFacultySectionIds(user) : undefined);
+
+// GET /attendance/reports/low?threshold=75&course=&section=
+exports.lowAttendanceReport = asyncHandler(async (req, res) => {
+  const sectionIds = await scopeSections(req.user);
+  if (req.query.section && sectionIds && !sectionIds.some((id) => id.equals(req.query.section))) {
+    throw new ApiError(403, 'You are not assigned to this section');
+  }
+  const data = await reportService.lowAttendance({ sectionIds, ...pick(req.query, ['course', 'section', 'threshold']) });
+  sendSuccess(res, { data, meta: { threshold: Number(req.query.threshold) || reportService.LOW_ATTENDANCE_THRESHOLD, count: data.length } });
+});
+
+// GET /attendance/students/:studentId/summary - subject-wise percentages for one student.
+exports.studentSummary = asyncHandler(async (req, res) => {
+  const subjects = await reportService.studentSummary(req.params.studentId, await scopeSections(req.user));
+  sendSuccess(res, { data: { overall: reportService.overallPercentage(subjects), subjects } });
 });
