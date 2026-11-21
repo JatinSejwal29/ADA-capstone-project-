@@ -10,6 +10,7 @@ Full-stack MERN capstone: React + Vite + Tailwind (client), Express + MongoDB + 
 - [x] Phase 5: faculty attendance and announcements
 - [x] Phase 6: student dashboard APIs and attendance reports
 - [x] Phase 7: analytics aggregations, EventEmitter, Socket.IO notifications
+- [x] Phase 8: React frontend (admin/faculty/student dashboards) + seed script
 
 ## Setup
 Requires Node 20+ and a running MongoDB.
@@ -17,6 +18,8 @@ Requires Node 20+ and a running MongoDB.
 ```bash
 # server
 cd server && cp .env.example .env && npm install && npm run dev
+# load demo data (wipes the database!)
+cd server && npm run seed
 # client (new terminal)
 cd client && npm install && npm run dev
 ```
@@ -91,3 +94,15 @@ Admin: `GET /dashboard`, `/enrollments-by-course`, `/enrollments-by-department`,
 - Controllers emit events on a shared Node `EventEmitter` (`utils/events.js`): `announcement:created`, `attendance:marked`, `attendance:updated`, `enrollment:created`.
 - `events/listeners.js` logs them and pushes Socket.IO `notification` messages (`{type, title, message, data, createdAt}`).
 - Connect with `io(SERVER_URL, { auth: { token: accessToken } })`; invalid tokens are rejected. Rooms: `user:<id>`, `role:<role>`, `section:<id>`, `course:<id>` so users only receive what concerns them (university announcements go to everyone, section/course ones to members, attendance changes to the student concerned).
+
+## Seed data & demo logins
+`cd server && npm run seed` wipes the database and loads demo data (4 faculty, 20 students, 6 courses, 7 sections, 80 enrollments, 1600 attendance records, announcements). Password for all demo accounts is `SEED_PASSWORD` from `server/.env` (default `Password@123`).
+
+| Role | Email |
+|---|---|
+| Admin | admin@campus.edu |
+| Faculty | anita.sharma@campus.edu |
+| Student | aarav@student.campus.edu (every 5th student, e.g. Aarav, has low attendance on purpose) |
+
+## Frontend (`client/`)
+React + Vite + Tailwind + Lucide. Routes are protected by role (`/admin/*`, `/faculty/*`, `/student/*`); the API enforces the same rules. Access tokens refresh automatically on 401. A Socket.IO connection delivers live notifications (bell icon + toast) and refreshes the dashboards.

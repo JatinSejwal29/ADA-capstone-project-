@@ -1,43 +1,78 @@
-import { useEffect, useState } from 'react'
-import { GraduationCap, CheckCircle2, XCircle, Loader2 } from 'lucide-react'
-import api from './services/api'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AuthProvider, useAuth } from './context/AuthContext'
+import { ToastProvider } from './context/ToastContext'
+import { NotificationProvider } from './context/NotificationContext'
+import ProtectedRoute, { homeFor } from './components/ProtectedRoute'
+import Layout from './components/Layout'
+import Login from './pages/Login'
+import Register from './pages/Register'
+import Announcements from './pages/Announcements'
+import AdminDashboard from './pages/admin/Dashboard'
+import Students from './pages/admin/Students'
+import Faculty from './pages/admin/Faculty'
+import Courses from './pages/admin/Courses'
+import Sections from './pages/admin/Sections'
+import Enrollments from './pages/admin/Enrollments'
+import FacultyDashboard from './pages/faculty/Dashboard'
+import FacultyAttendance from './pages/faculty/Attendance'
+import LowAttendance from './pages/faculty/Reports'
+import StudentDashboard from './pages/student/Dashboard'
+import StudentCourses from './pages/student/Courses'
+import StudentAttendance from './pages/student/Attendance'
+import StudentProfile from './pages/student/Profile'
 
-// Phase 1 placeholder: confirms the client can reach the API.
-function App() {
-  const [status, setStatus] = useState({ loading: true, data: null, error: null })
-
-  useEffect(() => {
-    api
-      .get('/health')
-      .then((res) => setStatus({ loading: false, data: res.data.data, error: null }))
-      .catch((err) => setStatus({ loading: false, data: null, error: err.message }))
-  }, [])
-
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-navy-900 p-4">
-      <div className="w-full max-w-md rounded-xl bg-white p-8 shadow-lg">
-        <div className="mb-6 flex items-center gap-3">
-          <GraduationCap className="h-8 w-8 text-brand-600" />
-          <h1 className="text-xl font-semibold text-navy-900">Campus Management System</h1>
-        </div>
-        {status.loading && (
-          <p className="flex items-center gap-2 text-slate-500">
-            <Loader2 className="h-4 w-4 animate-spin" /> Checking API...
-          </p>
-        )}
-        {status.error && (
-          <p className="flex items-center gap-2 text-red-600">
-            <XCircle className="h-4 w-4" /> API unreachable: {status.error}
-          </p>
-        )}
-        {status.data && (
-          <p className="flex items-center gap-2 text-emerald-600">
-            <CheckCircle2 className="h-4 w-4" /> API running · database {status.data.database}
-          </p>
-        )}
-      </div>
-    </div>
-  )
+function RootRedirect() {
+  const { user } = useAuth()
+  return <Navigate to={user ? homeFor(user.role) : '/login'} replace />
 }
 
-export default App
+export default function App() {
+  return (
+    <BrowserRouter>
+      <ToastProvider>
+        <AuthProvider>
+          <NotificationProvider>
+            <Routes>
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/" element={<RootRedirect />} />
+
+              <Route element={<ProtectedRoute role="admin" />}>
+                <Route path="/admin" element={<Layout />}>
+                  <Route index element={<AdminDashboard />} />
+                  <Route path="students" element={<Students />} />
+                  <Route path="faculty" element={<Faculty />} />
+                  <Route path="courses" element={<Courses />} />
+                  <Route path="sections" element={<Sections />} />
+                  <Route path="enrollments" element={<Enrollments />} />
+                  <Route path="announcements" element={<Announcements />} />
+                </Route>
+              </Route>
+
+              <Route element={<ProtectedRoute role="faculty" />}>
+                <Route path="/faculty" element={<Layout />}>
+                  <Route index element={<FacultyDashboard />} />
+                  <Route path="attendance" element={<FacultyAttendance />} />
+                  <Route path="reports" element={<LowAttendance />} />
+                  <Route path="announcements" element={<Announcements />} />
+                </Route>
+              </Route>
+
+              <Route element={<ProtectedRoute role="student" />}>
+                <Route path="/student" element={<Layout />}>
+                  <Route index element={<StudentDashboard />} />
+                  <Route path="courses" element={<StudentCourses />} />
+                  <Route path="attendance" element={<StudentAttendance />} />
+                  <Route path="announcements" element={<Announcements />} />
+                  <Route path="profile" element={<StudentProfile />} />
+                </Route>
+              </Route>
+
+              <Route path="*" element={<RootRedirect />} />
+            </Routes>
+          </NotificationProvider>
+        </AuthProvider>
+      </ToastProvider>
+    </BrowserRouter>
+  )
+}
